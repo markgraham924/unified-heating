@@ -1,0 +1,168 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=23mm,top=24mm,bottom=24mm]{geometry}
+\usepackage{graphicx,xcolor,booktabs,tabularx,array,caption,fancyhdr}
+\definecolor{navy}{HTML}{20384C}
+\definecolor{teal}{HTML}{007C7C}
+\definecolor{muted}{HTML}{4E6371}
+\definecolor{soft}{HTML}{EAF4F3}
+\usepackage[pdfauthor={Unified Heating project},pdftitle={Unified Heating: controls and commissioning in an occupied home},colorlinks=true,linkcolor=navy,urlcolor=teal,citecolor=teal]{hyperref}
+\graphicspath{{figures/}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{7pt}
+\setlength{\headheight}{15pt}
+\renewcommand{\arraystretch}{1.24}
+\raggedbottom
+\captionsetup{font=small,labelfont=bf,justification=raggedright,singlelinecheck=false,skip=5pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{muted} Unified Heating}
+\fancyhead[R]{\small\color{muted} Residential field report}
+\fancyfoot[L]{\small\color{muted} Public edition \enspace\textbullet\enspace December 2026}
+\fancyfoot[R]{\small\color{muted}\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\newcommand{\C}{\ensuremath{\,^\circ\mathrm{C}}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\sectionpage}[1]{\clearpage\section{#1}}
+\newcommand{\callout}[1]{\medskip\noindent\colorbox{soft}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\small #1}}\medskip}
+\newcommand{\plot}[3]{\par\smallskip\noindent\includegraphics[width=#1\linewidth]{#2}\captionof{figure}{#3}\medskip}
+\begin{document}
+\vspace*{12mm}
+{\large\bfseries\color{teal} FIELD STUDY \enspace / \enspace RESIDENTIAL HEATING\par}
+\vspace{7mm}
+{\fontsize{37}{41}\selectfont\bfseries\color{navy} Unified Heating\par}
+\vspace{4mm}
+{\LARGE Control design and commissioning\\in an occupied home\par}
+\vspace{7mm}
+{\large October--December 2026 observations\par}
+{\color{muted} Public edition 1.0 \enspace\textbullet\enspace December 2026\par}
+\vspace{9mm}
+
+\textbf{Abstract.} A UK household moved from overlapping heating experiments to manufacturer-only operation and then to one Home Assistant integration. Bosch EasyControl retained the native schedules. Home Assistant coordinated presence setbacks, manual preheat, bounded calls from a repurposed Bosch head, and tariff-aware electric heating. Device-local controls continued to limit the fan convector and dual-fuel towel rails.
+
+Supervised testing showed that the detached Bosch head could request heat and produce independently observed boiler ignition. Some firings were brief. Adding a Dining Room radiator load produced a roughly 10.7-minute observed burn while Kitchen air stayed near 16.1\C. A separate Rear Ensuite trial recorded air warming from 17.43 to 18.37\C. The final Kitchen dashboard boost raised the target from 18 to 21\C, and direct relay metering showed 1.06 kW at the element before boiler-pump circulation paused it.
+
+\callout{\textbf{What the study establishes.} The records verify selected control actions, output feedback and room-temperature responses. They do not establish seasonal savings, an optimal boiler curve, or a reduction in cycling attributable to the Front Room setback.}
+
+\vspace{5mm}
+\begin{tabularx}{\linewidth}{@{}p{32mm}Y@{}}
+\toprule
+Equipment & Worcester Bosch combi and EasyControl, radiators, a Kitchen plinth fan convector, a SONOFF radiator valve and three Shelly-controlled towel rails.\\
+Reproduction & Integration, tests, observation tables, plotting code, LaTeX and PDF are in the \href{https://github.com/markgraham924/unified-heating}{Unified Heating repository}.\\
+Public data & Room labels, measurements, settings and model families are retained. Credentials, private network bindings and resident identifiers are omitted.\\
+\bottomrule
+\end{tabularx}
+
+\sectionpage{Baseline and earlier experiments}
+Earlier automation covered occupancy, prices, room overrides, solar towel drying, and tests of the boiler curve. The 8 December cutover retired those heat writers and restored native Bosch, Shelly and SONOFF control. Home Assistant retained observation. Unrelated extraction continued. The redesign then assigned one owner per temporary request and required commissioning evidence for each delivery path \cite{field,commission}.
+
+The recorded boiler is a Worcester Bosch Greenstar 8000 Style GR8700iW 35 C combi \cite{bosch,easy}. Kitchen and Dining share an open connection. The Front Room shares air when its doors are open. Separate sensors still report each room. The plinth resembles a MYSON KICKSPACE 500 DUO ECO, with its model label unverified \cite{myson}. A SONOFF TRV-ZBT is mounted on the Rear Ensuite radiator. Front Ensuite, Rear Ensuite and Utility have dual-fuel towel rails with their own element thermostats.
+
+The 28--29 October towel restriction comparison saw 21 versus 9 sampled firing segments and 8.256 versus 7.012 kWh published gas. Dining setpoints and weather differed. A bounded two-radiator test on 30 October warmed independent Front Room air by 0.8\C and Dining by 0.7\C. The repeat with two towel branches restricted raised Front Room air by 0.2\C from a warmer start. A bathroom comparison on 31 October found 0.68\C less net warming in each ensuite even though only the Front branch treatment changed. Shared conditions were plausible \cite{field}.
+
+The 31 October morning recovery recorded Front air rising from 18.2 to 19.4\C and 3.199 kWh of combined gas published in the hour. The last fresh air sample preceded the endpoint. An interrupted 1 November curve trial recorded 19.2\C at entry and 19.6\C last freshly reported, with 1.927 kWh published in three cumulative values. The later comfort window reached 20.2\C independently against a 21\C objective. The owner retained the baseline curve and balancing pending comparable observations \cite{field}.
+
+\plot{1}{historical-gas}{Published whole-home gas during a 72-hour passive observation spanning 846 snapshots. The bars sum to 51.256 kWh. Gas includes domestic hot water (DHW). The outer periods are partial days and meter publication can lag use \cite{data,field}.}
+
+\sectionpage{Control policy and measurement}
+The integration reads Bosch programme targets separately from clock overrides, so its own temporary setback cannot become the next schedule baseline. It serialises owned actions and tracks their release. The dashboard, CLI, Assist and MCP use the same Home Assistant actions \cite{code,ha}.
+
+\begin{tabularx}{\linewidth}{@{}p{33mm}Y@{}}
+\toprule
+\textbf{Control} & \textbf{Household policy}\\
+\midrule
+Schedules & Bosch owns occupied-room schedules. The Kitchen follows Dining with zero offset. Rear Ensuite targets 18\C independently, and Utility targets 16\C.\\
+Away and preheat & Both residents must have been out over 30 minutes and each be more than two miles from home. Positions must be current within 15 minutes and pass a distance check after GPS uncertainty. The heating cap is 16\C. An arrival clears Away. Preheat requires a manual action.\\
+Room calls & Kitchen may start a standalone water call. Front Room and Rear Ensuite new solo starts are held below a 1\C shortfall. They can use shared heat when an eligible room already calls.\\
+Auxiliary water & A bounded Bosch clock override on the detached head can request heat. The head also measures Kitchen air. The mounted Rear Ensuite SONOFF controls its radiator. Utility has no independently commissioned water path.\\
+Electric & Cheap, dated Predbat windows support room heating. The towel rails can heat their rooms in a cheap slot even with boiler demand. Drying is a separate, year-round request. Boiler demand cancels ordinary drying and paid towel boosts. Kitchen electric boost adds 3\C up to 30\C, normally for ten minutes.\\
+\bottomrule
+\end{tabularx}
+
+\textbf{Measurement hierarchy.} Bosch cloud programme, override and demand establish the software request. EMS-ESP independently reports boiler flame, central heating (CH) and DHW. Shelly relay status and watts confirm outputs where metering exists. Room air sensors report comfort. A valve-local sensor measures its microclimate. A pipe contact can show that a pipe warmed. It does not establish water flow or emitter output.
+
+The old Kitchen sensor moved to Utility. The detached Bosch head was put near a window and external wall, potentially biasing its Kitchen air reading. Old samples belong to the former sensor locations. The EMS adapter used GET requests. The first verified idle sample took 52.6 seconds and bus writes stayed at zero during that smoke test. Gateway-wide read-only mode was left off with the owner's agreement. Recorder values can be carried forward between physical updates \cite{ems,ha,commission}.
+
+\sectionpage{Detached Bosch head and boiler ignition}
+The first elevated 19.5\C request coincided with native open-window detection. Bosch changed the temporary target to 12\C after reporting the window open. The owner confirmed no manual change. Native protection was retained and later trials required a closed window status. A bounded low-temperature probe demonstrated Bosch-side expiry. A concurrent Front Room request made a separate attribution attempt inconclusive \cite{commission}.
+
+During supervised isolation the Front Room temporarily used 15\C. The first sequence showed an approximately five-second flame and missed the commissioning criterion for sustained delivery. A trial with the Rear Ensuite timer active reached 40.9\C boiler flow and independent room air held at 18.33\C. A later 8 December trial saw the head call at 394 seconds and flame at 511 seconds, with a roughly 20-second burn. Native programme and override restoration were verified \cite{commission,data}.
+
+Bosch sometimes returned an old programme immediately after acknowledgement. The controller now polls for readback without repeating the write. A separate freshness error rejected real temperature samples arriving during asynchronous evaluation. The state reader now measures sample age when it reads the state. An active bounded call can tolerate up to 120 seconds of unconfirmed boiler telemetry while the remaining vetoes permit it \cite{code,commission}.
+
+\plot{0.97}{automatic-proxy}{Automatic Kitchen request on 9 December. Recorder saw flame for 38 seconds from 08:49:58 with other occupied Bosch rooms idle and DHW off. The controller released the override at its native cutoff and verified restoration. Chart elapsed time begins at the first poll \cite{commission,data}.}
+
+\callout{A request can persist with no flame. The reported ten-minute anti-cycle delay, low requested flow and pump overrun are relevant context. The signals did not establish that learned boiler behaviour suppressed ignition.}
+
+\sectionpage{Kitchen hydronic delivery}
+Fan-only mode uses warm pump circulation even in overrun. The final configured start is 25\C and the continuation threshold is 22\C, subject to demand and local checks. The start criterion was lowered by 5\C from the intermediate policy. Boiler flow is a proxy for coil temperature. The coil contact switching points were not independently calibrated \cite{code,commission}.
+
+\plot{0.94}{dining-fan}{Dining radiator plus Kitchen fan on 9 December. The 605 polls span about 25 minutes. Complete sampled flame intervals were about 642 and 111 seconds and peak measured flow reached 44.4\C. The element read 0 W in all available measurements. Breaks preserve missing data \cite{data}.}
+
+The Kitchen began and ended at 16.1\C with a minimum of 16.0\C. Dining rose from 18.6 to 18.8\C and Front Room from 18.0 to 18.1\C. A longer burn was observed while Dining load was available. Kitchen warming was unresolved. A separate Kitchen and Rear Ensuite trace held the room readings flat across 17.8 minutes. An earlier short boiler trace ends during a firing, leaving its duration unknown \cite{data}.
+
+Cycling when heat demand falls below minimum output is a recognised mechanism \cite{hem}. For the recorded 35 kW model, Worcester's Table 27 lists 5.5 kW minimum output at 50/30\C and 5.0 kW at 80/60\C \cite{bosch}. Its rating conditions differ from these field trials. The suggested 200 W plinth output is an untested estimate. Water flow and the temperature difference across the convector would be necessary to measure it directly.
+
+\sectionpage{Rear Ensuite water delivery}
+The mounted SONOFF timer was tested while the room was above its ordinary 15\C target. A one-minute request cleared after about 66.2 seconds and restored its ordinary setpoint. That established local timeout. In later delivery trials the owner opened the lockshield by half a turn, then increased it further and reported a substantially warmer radiator during the spare-head call \cite{commission,field,sonoff}.
+
+\plot{0.94}{ensuite}{9 December trial targeting 20\C. Separate air rose from 17.43 to 18.37\C over a 43.6-minute capture. The final carried air sample was last reported about nine minutes before the capture ended. Four starts and approximately 590 seconds of burner time were logged \cite{data}.}
+
+Measured flow peaked at 49.1\C. The published whole-home gas increment was 0.864 kWh. Meter updates can lag fuel use. The test tracked a provisional unmetered gas allowance for budget enforcement, which is excluded from the measured result. The logged air series did not reach 20\C. Observed warming and the owner's radiator check show useful delivery in this configuration. They leave the isolated effect of the lockshield unmeasured. The owner selected an 18\C Rear Ensuite schedule and kept the Dining Room programme.
+
+\sectionpage{Electric heat, tariffs and fallback}
+Each Shelly towel relay boots off, with detached inputs and 60-second native auto-off. Short missing-renewal tests and separate off-load restart tests verified bounded stops. Front Ensuite provides relay feedback only. Both metered rails read zero after stopping \cite{shelly,commission}.
+
+\plot{1}{towel-relays}{8 December missing-renewal tests. The left chart shows observed time from final renewal to local stop. The right shows the peak where metering exists. The 60-second configured auto-off was verified separately. No abrupt mains outage under load was tested \cite{data,commission}.}
+
+\textbf{Towels.} A paid Utility boost was refused during central heating. In a confirmed idle period outside a cheap slot, a one-minute request reached 238.3 W before manual cancel and returned to 0 W. The owner confirmed that the installed towel element family permits dual-fuel operation. A cool room can use the towel rail during an eligible cheap slot alongside boiler heating. A separate drying job remains available when the room is already warm. Predbat publishes both the low-rate flag and dated windows \cite{predbat,code}.
+
+\textbf{Plinth.} An early isolated fan test measured approximately 11 W at low speed and 0 W at the element. Electric operation uses a local timed command, confirmed fan operation, metering and an independent element safeguard. The owner reported that the thermal cut-out stops the element while retaining the fan for cooling. The 10 December dashboard test raised the target from 18 to 21\C. Direct Shelly readback measured 20.5 W at the fan and 1,059.3 W at the element. Pump circulation later paused the element. The bonus does not raise the Bosch or hydronic target \cite{data,code}.
+
+\textbf{Price and test limits.} A continuous ten minutes at 1.06 kW would use about 0.177 kWh, or 1.15 p at 6.5 p/kWh before adding fan draw. This is an illustrative cost. The overnight envelope was 25 kWh whole-home gas and 8 kWh electric. Those were trial limits. The follow-up Rear Ensuite trial had a separate 10 kWh gas limit.
+
+\sectionpage{Experiment register and unresolved questions}
+\small
+\begin{tabularx}{\linewidth}{@{}p{24mm}p{44mm}Y@{}}
+\toprule
+\textbf{Period} & \textbf{Study or change} & \textbf{Result or evidence limit}\\
+\midrule
+28--31 Oct & Valve restrictions, radiator contact and morning recovery & Contacts warmed. The observed front-air changes and gas draws could not isolate towel restriction or determine water flow.\\
+30 Oct--2 Nov & 72-hour passive review and Front Room comfort window & 51.256 kWh household gas. Front independent air did not record 21\C. Baseline retained.\\
+1 Nov & Temporary weather-curve change & Interrupted. Batched meter, starting temperature and concurrent use limited comparison.\\
+14--16 Nov & Solar towels and Predheat & Solar towel diversion retired. Heating model estimated 3.32 kW design loss at $-4.5$\C. Hour-ahead model lost to temperature persistence on its held-out day.\\
+17 Nov--3 Dec & Earlier guarded plinth and metering revisions & Fan-first sequencing, element stop and overrun observed. Meter saw roughly 1.05--1.10 kW. Transient temperature/relay faults informed the replacement controller.\\
+28 Nov--1 Dec & Three-rail low-rate comparison & Two treatment windows and two comparison nights specified, with a 6.5 p/kWh cap. Matched causal outcome unavailable in the release records.\\
+1--8 Dec & Weather-curve readiness and Front Room 1\C trial & Curve and schedule changed together. Verified clock override and release did not establish native demand suppression or fewer starts. A further short-burn intervention was proposed.\\
+8 Dec & Manufacturer-only baseline, relay and sensor commissioning & EMS read path, SONOFF timer, towel stops and Utility paid boost/cancel verified. Early proxy tests inconclusive.\\
+8--9 Dec & Spare head, shared hydronic load, fan overrun and Rear Ensuite & Attributable ignition and bounded release observed. Dining plus fan produced a longer observed burn. Ensuite warmed after additional valve opening.\\
+9--10 Dec & Away rule, room targets and dashboard bonus & Changed Away radius to two miles, keeping both residents and 30-minute test. Kitchen tracks Dining at zero offset. Independent Rear Ensuite schedule and 21\C Kitchen boost verified.\\
+\bottomrule
+\end{tabularx}
+\normalsize
+
+The register includes aborted and inconclusive trials. Some older experiments survive only as dated summaries. A future matched-period comparison would hold room schedules and probe positions fixed, account for outdoor conditions, DHW and ventilation, and follow consumption through recovery. Track complete firing intervals, comfort minutes and data coverage alongside published gas. The current study verifies manual preheat availability without testing a complete returning-home warm-up.
+
+\clearpage
+\section{Reproduction}
+The input CSVs use elapsed time and preserve missing signals. Regenerate the five vector plots using \texttt{python report/make\_figures.py}. Compile \texttt{unified-heating.tex} from \texttt{report/} with \texttt{latexmk -pdf}. The repository includes separate field receipts, the dataset guide and the command-line interface. The source uses sample device mappings to support review and local adaptation.
+
+\begin{thebibliography}{99}
+\small
+\setlength{\itemsep}{2pt}
+\bibitem{field} Unified Heating project. \emph{Historical experiment and operational evidence register}. October--December 2026. \href{https://github.com/markgraham924/unified-heating/blob/v1.0.0/report/data/experiment-register.md}{Released register}.
+\bibitem{commission} Unified Heating project. \emph{Bosch, EMS-ESP, SONOFF and electric commissioning receipts}. December 2026. \href{https://github.com/markgraham924/unified-heating/tree/v1.0.0/commissioning}{Receipts and methods}.
+\bibitem{data} Unified Heating project. \emph{Unified Heating field-study data}, v1.0.0. 2026. \href{https://github.com/markgraham924/unified-heating/tree/v1.0.0/report/data}{CSV extracts and provenance}.
+\bibitem{code} Unified Heating project. \emph{Home Assistant Unified Heating integration}, v1.0.0. 2026. \href{https://github.com/markgraham924/unified-heating/releases/tag/v1.0.0}{Software release}.
+\bibitem{easy} Worcester Bosch. \emph{Bosch EasyControl Professional}. \href{https://www.worcester-bosch.co.uk/professional/products/boiler-controls/bosch-easycontrol}{Product and scheduling overview}.
+\bibitem{bosch} Worcester Bosch. \emph{Greenstar 8000 Style installation and maintenance instructions}. Publication 6720883864, technical data for GR8700iW 35. \href{https://www.worcester-bosch.co.uk/support/literature/download/release/6720883864/37279#page=69}{Manual}.
+\bibitem{myson} MYSON / Purmo Group. \emph{KICKSPACE 500 DUO ECO installation and operating manual}. \href{https://blobfilesprod.purmogroup.app/public/293260/1706711}{Manual}.
+\bibitem{sonoff} Zigbee2MQTT contributors. \emph{SONOFF TRV-ZBT device reference}. \href{https://www.zigbee2mqtt.io/devices/TRV-ZBT.html}{Device reference}.
+\bibitem{shelly} Shelly. \emph{Gen2 technical documentation: Switch}. \href{https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/Switch/}{Configuration, feedback and timers}.
+\bibitem{ems} EMS-ESP contributors. \emph{Securing your gateway}. \href{https://docs.emsesp.org/Securing}{Read-only mode and bus-write counters}.
+\bibitem{ha} Home Assistant contributors. \emph{Recorder} and \emph{Config entries}. \href{https://www.home-assistant.io/integrations/recorder/}{Recorder} and \href{https://contributors.home-assistant.io/core/integrations/config-entries/}{integration lifecycle}.
+\bibitem{predbat} Predbat contributors. \emph{Output data}. \href{https://github.com/springfall2008/batpred/blob/main/docs/output-data.md}{Low-rate interval entities}.
+\bibitem{hem} Department for Energy Security and Net Zero. \emph{Home Energy Model validation: Lab testing of boiler cycling}. HEM-VAL-05, 2023. \href{https://assets.publishing.service.gov.uk/media/65785a000467eb000d55f5ce/hem-val-05-lab-testing-boiler-cycling.pdf}{Technical report}.
+\end{thebibliography}
+\end{document}

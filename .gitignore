@@ -1,0 +1,12 @@
+__pycache__/
+.pytest_cache/
+.venv/
+.env
+*.pem
+*.key
+*.aux
+*.fls
+*.fdb_latexmk
+*.log
+*.out
+report/latex.out

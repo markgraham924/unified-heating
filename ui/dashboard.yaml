@@ -1,0 +1,423 @@
+title: Unified Heating
+views:
+- title: Overview
+  path: overview
+  icon: mdi:home-thermometer
+  cards:
+  - type: markdown
+    title: Heating now
+    content: '{% set e = ''sensor.unified_heating_status'' %}
+
+      {% macro yn(v) %}{{ ''Yes'' if v is sameas true else ''No'' if v is sameas false else ''Unknown'' }}{% endmacro %}
+
+      {% macro until(v) %}{{ as_local(as_datetime(v)).strftime(''%H:%M'') if as_datetime(v,none) else ''Inactive'' }}{% endmacro %}
+
+      **Controller** {{ states(e) | replace(''_'','' '') | title }} · **Household** {{ (state_attr(e,''household'') or ''Unknown'') | title }}
+
+
+      **Water heat requested** {{ yn(state_attr(e,''central_heating_demand'')) }} · **Boiler CH active** {{ yn(state_attr(e,''ch_active'')) }}
+
+      **Eligible cheap slot** {{ yn(state_attr(e,''cheap_slot'')) }}{% if not state_attr(e,''tariff_fresh'') %} · No fresh tariff confirmation{% endif %}
+
+
+      **Preheat until** {{ until(state_attr(e,''preheat_until'')) }} · **Front Room override until** {{ until(state_attr(e,''front_override_until'')) }}
+
+
+      {{ state_attr(e,''last_decision'') or ''Waiting for the heating controller.'' }}
+
+      {% set faults = state_attr(e,''faults'') or {} %}{% for k,v in faults.items() %}
+
+      **Attention · {{ k | replace(''_'','' '') | title }}** {{ v }}
+
+      {% endfor %}'
+  - type: grid
+    columns: 2
+    square: false
+    cards:
+    - type: button
+      name: Preheat home
+      icon: mdi:home-thermometer
+      tap_action:
+        action: perform-action
+        perform_action: script.unified_heating_start_preheat
+      show_state: false
+    - type: button
+      name: Cancel preheat
+      icon: mdi:timer-outline
+      tap_action:
+        action: perform-action
+        perform_action: script.unified_heating_cancel_preheat
+      show_state: false
+    - type: button
+      name: Override Front Room
+      icon: mdi:timer-outline
+      tap_action:
+        action: perform-action
+        perform_action: script.unified_heating_front_override
+      show_state: false
+    - type: button
+      name: End room override
+      icon: mdi:timer-outline
+      tap_action:
+        action: perform-action
+        perform_action: script.unified_heating_cancel_front_override
+      show_state: false
+  - type: markdown
+    title: Room decisions
+    content: '{% set rooms = state_attr(''sensor.unified_heating_status'',''rooms'') or {} %}
+
+      | Room | Air °C | Schedule °C | Target °C | Decision |
+
+      |---|---:|---:|---:|---|
+
+      {% for k,r in rooms.items() %}| {{ k | replace(''_'','' '') | title }} | {{ r.get(''temperature'') if r.get(''temperature'') is not none else ''—'' }} | {{ r.get(''scheduled'') if r.get(''scheduled'')
+      is not none else ''—'' }} | {{ r.get(''target'') if r.get(''target'') is not none else ''—'' }} | {{ r.get(''reason'',''—'') }} |
+
+      {% endfor %}'
+  - type: grid
+    columns: 2
+    square: false
+    cards:
+    - type: button
+      name: Pause control
+      icon: mdi:pause
+      tap_action:
+        action: perform-action
+        perform_action: script.unified_heating_pause
+        confirmation:
+          text: Pause control?
+      show_state: false
+    - type: button
+      name: Resume control
+      icon: mdi:play
+      tap_action:
+        action: perform-action
+        perform_action: script.unified_heating_resume
+        confirmation:
+          text: Resume control?
+      show_state: false
+  - type: history-graph
+    title: Control and tariff history
+    hours_to_show: 24
+    entities:
+    - sensor.unified_heating_status
+    - binary_sensor.predbat_low_rate_slot
+- title: Electric and drying
+  path: electric
+  icon: mdi:lightning-bolt
+  cards:
+  - type: markdown
+    title: Electric requests
+    content: '{% set loads = state_attr(''sensor.unified_heating_status'',''electric'') or {} %}
+
+      {% for k,r in loads.items() %}**{{ k | replace(''_'','' '') | title }}** · {{ r.get(''reason'',''—'') }}
+
+      Boost until {{ r.get(''boost_until'') or ''—'' }}{% if r.get(''boost_target'') is not none %} · Boost target {{ r.get(''boost_target'') }} °C{% endif %} · Drying until {{ r.get(''drying_until'') or
+      ''—'' }}
+
+
+      {% endfor %}'
+  - type: markdown
+    title: Boost cost at the current rate
+    content: '{% set e=''sensor.cutover_supplier_import_price'' %}{% set p=states(e) | float(none) %}
+
+      {% set start=as_timestamp(state_attr(e,''valid_from''),none) %}{% set end=as_timestamp(state_attr(e,''valid_to''),none) %}{% set t=as_timestamp(now()) %}
+
+      {% if p is not none and state_attr(e,''unit_of_measurement'')==''p/kWh'' and start is not none and end is not none and start<=t<end %}
+
+      Current import **{{ p | round(2) }} p/kWh**. These 30-minute estimates assume continuous heat and an unchanged tariff.
+
+
+      | Element | Reference load | 30 minutes |
+
+      |---|---:|---:|
+
+      | Kitchen (when commissioned) | 1.2 kW limit | {{ (p*1.2*0.5) | round(1) }}p |
+
+      | Rear Ensuite | 616 W measured | {{ (p*0.616*0.5) | round(1) }}p |
+
+      | Utility | 313 W measured | {{ (p*0.313*0.5) | round(1) }}p |
+
+      | Front Ensuite | unconfirmed | unknown |
+
+
+      A 10-minute boost uses one third of the amount shown. Thermostat cycling can reduce usage.
+
+      {% else %}No current dated price is available. Boost cost is unknown.{% endif %}'
+  - type: markdown
+    title: Before starting a boost
+    content: A boost may use paid electricity outside a cheap slot. The Kitchen boost raises its electric heating target by up to 3 °C. Central heating blocks towel boosts.
+  - type: heading
+    heading: Kitchen
+  - type: grid
+    columns: 2
+    square: false
+    cards:
+    - type: button
+      name: Boost Kitchen
+      icon: mdi:lightning-bolt
+      tap_action:
+        action: perform-action
+        perform_action: script.unified_heating_start_boost
+        data:
+          room: kitchen
+        confirmation:
+          text: Boost Kitchen? A paid boost can use electricity outside a cheap slot.
+      show_state: false
+    - type: button
+      name: Cancel boost
+      icon: mdi:lightning-bolt-outline
+      tap_action:
+        action: perform-action
+        perform_action: script.unified_heating_cancel_boost
+        data:
+          room: kitchen
+      show_state: false
+  - type: heading
+    heading: Front Ensuite
+  - type: grid
+    columns: 2
+    square: false
+    cards:
+    - type: button
+      name: Boost Front Ensuite
+      icon: mdi:lightning-bolt
+      tap_action:
+        action: perform-action
+        perform_action: script.unified_heating_start_boost
+        data:
+          room: front_ensuite
+        confirmation:
+          text: Boost Front Ensuite? A paid boost can use electricity outside a cheap slot.
+      show_state: false
+    - type: button
+      name: Cancel boost
+      icon: mdi:lightning-bolt-outline
+      tap_action:
+        action: perform-action
+        perform_action: script.unified_heating_cancel_boost
+        data:
+          room: front_ensuite
+      show_state: false
+    - type: button
+      name: Request drying
+      icon: mdi:radiator
+      tap_action:
+        action: perform-action
+        perform_action: script.unified_heating_request_drying
+        data:
+          room: front_ensuite
+      show_state: false
+    - type: button
+      name: Cancel drying
+      icon: mdi:radiator-off
+      tap_action:
+        action: perform-action
+        perform_action: script.unified_heating_cancel_drying
+        data:
+          room: front_ensuite
+      show_state: false
+  - type: heading
+    heading: Rear Ensuite
+  - type: grid
+    columns: 2
+    square: false
+    cards:
+    - type: button
+      name: Boost Rear Ensuite
+      icon: mdi:lightning-bolt
+      tap_action:
+        action: perform-action
+        perform_action: script.unified_heating_start_boost
+        data:
+          room: rear_ensuite
+        confirmation:
+          text: Boost Rear Ensuite? A paid boost can use electricity outside a cheap slot.
+      show_state: false
+    - type: button
+      name: Cancel boost
+      icon: mdi:lightning-bolt-outline
+      tap_action:
+        action: perform-action
+        perform_action: script.unified_heating_cancel_boost
+        data:
+          room: rear_ensuite
+      show_state: false
+    - type: button
+      name: Request drying
+      icon: mdi:radiator
+      tap_action:
+        action: perform-action
+        perform_action: script.unified_heating_request_drying
+        data:
+          room: rear_ensuite
+      show_state: false
+    - type: button
+      name: Cancel drying
+      icon: mdi:radiator-off
+      tap_action:
+        action: perform-action
+        perform_action: script.unified_heating_cancel_drying
+        data:
+          room: rear_ensuite
+      show_state: false
+  - type: heading
+    heading: Utility
+  - type: grid
+    columns: 2
+    square: false
+    cards:
+    - type: button
+      name: Boost Utility
+      icon: mdi:lightning-bolt
+      tap_action:
+        action: perform-action
+        perform_action: script.unified_heating_start_boost
+        data:
+          room: utility
+        confirmation:
+          text: Boost Utility? A paid boost can use electricity outside a cheap slot.
+      show_state: false
+    - type: button
+      name: Cancel boost
+      icon: mdi:lightning-bolt-outline
+      tap_action:
+        action: perform-action
+        perform_action: script.unified_heating_cancel_boost
+        data:
+          room: utility
+      show_state: false
+    - type: button
+      name: Request drying
+      icon: mdi:radiator
+      tap_action:
+        action: perform-action
+        perform_action: script.unified_heating_request_drying
+        data:
+          room: utility
+      show_state: false
+    - type: button
+      name: Cancel drying
+      icon: mdi:radiator-off
+      tap_action:
+        action: perform-action
+        perform_action: script.unified_heating_cancel_drying
+        data:
+          room: utility
+      show_state: false
+- title: Diagnostics
+  path: diagnostics
+  icon: mdi:chart-line
+  cards:
+  - type: entities
+    title: Relay feedback and metered electricity
+    entities:
+    - binary_sensor.front_ensuite_towel_rail_output
+    - binary_sensor.rear_ensuite_towel_rail_output
+    - sensor.rear_ensuite_radiator_power
+    - sensor.rear_ensuite_radiator_energy
+    - binary_sensor.utility_towel_rail_output
+    - sensor.shelly1pmmini_020000000003_switch_0_power
+    - sensor.shelly1pmmini_020000000003_switch_0_energy
+    - binary_sensor.kitchen_plinth_supply_output
+  - type: history-graph
+    title: Heating, burner and domestic hot water
+    hours_to_show: 24
+    entities:
+    - binary_sensor.boiler_heatingactive
+    - binary_sensor.boiler_burngas
+    - binary_sensor.boiler_tapwateractive
+  - type: markdown
+    title: Room temperature sources
+    content: '{% set rooms=state_attr(''sensor.unified_heating_status'',''rooms'') or {} %}
+
+      | Room | HA source | Source check |
+
+      |---|---|---|
+
+      {% for key,r in rooms.items() %}{% set src=r.get(''temperature_source'') %}{% set ok=r.get(''temperature_source_verified'',r.get(''temperature_location_verified'')) %}| {{ key | replace(''_'','' '')
+      | title }} | {{ (''`'' ~ src ~ ''`'') if src else ''Unassigned'' }} | {{ ''Verified reading'' if ok is sameas true else ''Awaiting verified reading'' if ok is sameas false else ''Unreported'' }} |
+
+      {% endfor %}
+
+      The detached Bosch head is now in the Kitchen, and the standalone probe is in Utility. Both moves are owner-confirmed. Their original HA IDs are retained.'
+  - type: entities
+    title: Controller and source signals
+    entities:
+    - sensor.unified_heating_status
+    - binary_sensor.predbat_low_rate_slot
+  - type: markdown
+    title: Commissioning
+    content: '{% set m=state_attr(''sensor.unified_heating_status'',''commissioning'') or {} %}
+
+      {% if not m %}Controller status unavailable.
+
+      {% else %}
+
+      **Rear Ensuite water heat** · {{ ''Enabled. The spare Bosch head can request heat.'' if m.rear_bedroom and m.open_water_path and m.sonoff else ''Pending. Prove that a spare-head call sends hot water
+      through the radiator.'' }}
+
+
+      **Front Ensuite water heat** · {{ ''Enabled.'' if m.front_ensuite_water and m.rear_bedroom and m.open_water_path else ''Standalone calls depend on the spare-head test. The rail can warm during existing
+      water circulation.'' }}
+
+
+      {% set head=state_attr(''sensor.unified_heating_status'',''spare_head_last_event'') %}
+
+      {% if head %}**Spare Bosch head** · {{ head.event | title }} ({{ head.reason | replace(''_'','' '') }}) at {{ as_local(as_datetime(head.time)).strftime(''%H:%M'') }}.
+
+      {% endif %}
+
+
+      **Kitchen plinth** · {% if m.kitchen_water %}Fan-only water heat enabled. Starts at 25°C boiler flow and stops below 22°C, including during pump overrun when the kitchen needs heat.{% else %}Fan-only
+      water heat held for commissioning.{% endif %} Electric element {{ ''enabled'' if m.kitchen_element else ''isolated'' }}.
+
+
+      **Utility** · Drying only by default. No standalone water-heat request.
+
+
+      **Bosch room setbacks** · {{ ''Enabled in Dining Room, Front Room and Front Bedroom.'' if m.dining_room and m.front_room and m.front_bedroom else ''Some occupied-room controls are held.'' }}
+
+
+      **Rear Ensuite SONOFF** · {{ ''Timed valve control enabled.'' if m.sonoff else ''Timed valve control held.'' }}
+
+
+      **Electric towel rails** · {% set enabled=[(''Front Ensuite'',m.front_ensuite_element),(''Rear Ensuite'',m.rear_ensuite_element),(''Utility'',m.utility_element)] %}{% for label,ready in enabled %}{{
+      label }} {{ ''enabled'' if ready else ''held'' }}{{ '', '' if not loop.last else ''.'' }}{% endfor %}
+
+      {% endif %}'
+  - type: entities
+    title: Actions with custom duration
+    entities:
+    - entity: script.unified_heating_start_boost
+      tap_action:
+        action: more-info
+    - entity: script.unified_heating_request_drying
+      tap_action:
+        action: more-info
+    - entity: script.unified_heating_start_preheat
+      tap_action:
+        action: more-info
+    - entity: script.unified_heating_front_override
+      tap_action:
+        action: more-info
+  - type: entities
+    title: Observed heating performance
+    entities:
+    - sensor.unified_heating_ch_starts_observed_today
+    - sensor.unified_heating_last_completed_ch_flame_run
+    - sensor.unified_heating_ch_flame_minutes_today
+    - sensor.unified_heating_ch_monitoring_minutes_today
+    - sensor.unified_heating_rear_ensuite_metered_energy_today
+    - sensor.unified_heating_utility_metered_energy_today
+  - type: history-graph
+    title: Minutes below effective target today
+    hours_to_show: 24
+    entities:
+    - sensor.unified_heating_front_room_minutes_below_target_today
+    - sensor.unified_heating_dining_room_minutes_below_target_today
+    - sensor.unified_heating_front_bedroom_minutes_below_target_today
+    - sensor.unified_heating_kitchen_minutes_below_target_today
+    - sensor.unified_heating_front_ensuite_minutes_below_target_today
+    - sensor.unified_heating_rear_ensuite_minutes_below_target_today
+    - sensor.unified_heating_utility_minutes_below_target_today

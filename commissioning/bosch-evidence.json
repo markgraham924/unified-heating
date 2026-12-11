@@ -1,0 +1,224 @@
+{
+  "observed_date": "2026-12-08",
+  "timezone": "Europe/London",
+  "method": "Read Bosch RRC2 zone resources directly through the authenticated HomeCom coordinator. Record explicit writes and two independent reads of the released override. Use EMS CH, flame, and DHW independently for physical attribution.",
+  "occupied_zones": {
+    "dining_room": {
+      "zone": "zn1",
+      "verified": true,
+      "gate_recorded_and_read_back": true,
+      "programme_c": 18.0,
+      "air_before_c": 18.4,
+      "override_before_c": 0.0,
+      "temporary_override_c": 17.5,
+      "room_status_before_during_after": [
+        "idle",
+        "idle",
+        "idle"
+      ],
+      "override_after_c": [
+        0.0,
+        0.0
+      ],
+      "programme_after_c": 18.0,
+      "minutes_to_native_switch_before": 347
+    },
+    "front_bedroom": {
+      "zone": "zn3",
+      "verified": true,
+      "gate_recorded_and_read_back": true,
+      "programme_c": 18.0,
+      "air_before_c": 19.7,
+      "override_before_c": 0.0,
+      "temporary_override_c": 17.5,
+      "room_status_before_during_after": [
+        "idle",
+        "idle",
+        "idle"
+      ],
+      "override_after_c": [
+        0.0,
+        0.0
+      ],
+      "programme_after_c": 18.0,
+      "minutes_to_native_switch_before": 647
+    },
+    "front_room": {
+      "zone": "zn2",
+      "verified": true,
+      "gate_recorded_and_read_back": true,
+      "first_trial": {
+        "programme_c": 18.0,
+        "air_before_c": 17.8,
+        "override_before_c": 0.0,
+        "temporary_override_c": 17.0,
+        "room_status_during": [
+          "heat request",
+          "heat request",
+          "heat request",
+          "heat request",
+          "heat request",
+          "heat request"
+        ],
+        "observation_seconds": 30,
+        "override_after_c": [
+          0.0,
+          0.0
+        ],
+        "ems_before_during_after": "CH, flame and DHW all off",
+        "minutes_to_native_switch_before": 347,
+        "result": "Temporary write and release verified. No native demand suppression observed in 30 seconds."
+      },
+      "second_attempt": {
+        "programme_c": 18.0,
+        "air_before_c": 18.0,
+        "override_before_c": 0.0,
+        "minutes_to_native_switch_before": 336,
+        "result": "No writes. The original strict sub-degree eligibility check rejected an exact-target residual call."
+      },
+      "third_attempt": {
+        "valve_opening_pct": 7,
+        "successful_request_status_polls": 36,
+        "programme_c": 18.0,
+        "ems": "CH, flame and DHW remained off",
+        "temporary_override_c": 17.0,
+        "air_before_c": 18.1,
+        "override_after_c": [
+          0,
+          0
+        ],
+        "result": "Native clock override and release confirmed, but demand did not withdraw.",
+        "status_during": "heat request throughout"
+      },
+      "verification_scope": "Temporary decrement reaches effective Bosch target; owned release twice checked. Burner-start reduction and native demand withdrawal are not established.",
+      "state_after_enablement": {
+        "owned_override": false,
+        "faults": [],
+        "native_c": 18.0,
+        "air_c": 18.1
+      },
+      "production_observation": {
+        "cycling_benefit": "not established",
+        "programme_c": 18.0,
+        "room_temperature_c": 17.8,
+        "temporary_target_c": 17.0,
+        "observed": "13:25 UTC",
+        "policy_reason": "Solo start held below 1 C deficit",
+        "native_raw_status": "heat request",
+        "faults": [],
+        "action": "unchanged"
+      }
+    }
+  },
+  "detached_bosch_head": {
+    "zone": "zn4",
+    "current_physical_room": "Kitchen",
+    "function": "Kitchen air measurement and common auxiliary water demand signal",
+    "operator_confirmed_open_water_side_towel_rails": true,
+    "original_mode": "manual",
+    "original_manual_c": 5.0,
+    "exclusive_programme": 10,
+    "other_zone_programmes": [
+      8,
+      8,
+      9
+    ],
+    "native_next_target_before": {
+      "used": false,
+      "c": 0.0,
+      "minutes": 0
+    },
+    "circuit_boost": {
+      "minimum_duration_minutes": 60,
+      "eligible_zones": [
+        1,
+        2,
+        3
+      ]
+    },
+    "first_trial_request": {
+      "verified": false,
+      "writes": 0,
+      "reason": "Front Room already requested heat. CH, flame and DHW all off with fresh EMS flow telemetry."
+    },
+    "proof_required_for_runtime": [
+      "native clock override expiry to zero at a firmware-controlled idle switch",
+      "sole real zn4 request plus independent CH and flame",
+      "release confirmed with no DHW or concurrent zone requests",
+      "original programme and manual 5 C restored"
+    ],
+    "bounded_live_test_one": {
+      "real_probe": {
+        "minutes_to_native_stop": 4,
+        "clock_override_c": 19.5,
+        "confirmed_next_scheduled_c": 5.0,
+        "head_c": 17.5,
+        "boiler_demand_proven": false,
+        "valve_opening_pct": 0,
+        "started": "12:50 UTC"
+      },
+      "hardware_fallback": {
+        "time": "12:45 UTC",
+        "effective_c": 5.0,
+        "observed_without_HA_release": true,
+        "override_c": 0.0
+      },
+      "started": "12:42 UTC",
+      "other_zones_and_ems_before": "All other zones idle; CH, flame and DHW off; recent EMS flow telemetry",
+      "runtime_enabled": false,
+      "native_window": {
+        "effective_override_became_12": "12:52:32 UTC",
+        "owner_confirmed_no_manual_change": true,
+        "protection_bypassed": false,
+        "reported_open": "12:52:26 UTC"
+      },
+      "native_probe_c": 6.0,
+      "idle_only_private_week_c": [
+        5.0,
+        5.5
+      ],
+      "owner_confirmed_head_moved_to": "Kitchen",
+      "restoration": {
+        "time": "12:55 UTC",
+        "manual_c": 5.0,
+        "firmware_cleared_unowned_override_before_recovery": true,
+        "journal_removed": true,
+        "original_programme_10_all_14_points_compared": true,
+        "override_c": 0.0,
+        "faults_after": []
+      }
+    },
+    "final_supervised_retry": {
+      "flame": false,
+      "window_closed_10min": true,
+      "other_native_demand": "Front Room heat request",
+      "ems_received_telegrams": 86565,
+      "native_expiry_proved": true,
+      "override_after_c": 0.0,
+      "reason": "The controller refused a boiler attribution test with another zone requesting heat. No more retries queued.",
+      "manual_target_restored_c": 5.0,
+      "original_programme_all_14_points_verified": true,
+      "pre_pulse_time": "13:25 UTC",
+      "window": "closed",
+      "native_probe_c": 6.0,
+      "settled_head_range_c": [
+        16.5,
+        16.9
+      ],
+      "trial_journal_remaining": false,
+      "dhw": false,
+      "direct_ems_flow_c": 29.0,
+      "elevated_target_written": false,
+      "runtime_enabled": false,
+      "started": "13:14:22 UTC",
+      "space_heating": false,
+      "production_pass_issued": false
+    }
+  },
+  "schedule_crosscheck": {
+    "zn1": "PG8 clock, no override, target 18, next 16 at 18:00, optimum start off.",
+    "zn3": "PG9 clock, no override, target 18, next 17 at 23:00, optimum start off.",
+    "observed": "12:34 UTC",
+    "zn2": "PG8 clock, native 18 before override; effective 17 while overridden even on temperatureHeatingSetpoint. PG8 remained 18, next 16 at 18:00, optimum start off."
+  }
+}

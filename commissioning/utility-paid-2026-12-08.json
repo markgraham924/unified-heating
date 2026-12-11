@@ -1,0 +1,9 @@
+{
+  "room": "utility",
+  "outside_cheap_slot": true,
+  "requested_minutes": 1,
+  "cancelled_by": "unified_heating.cancel_boost",
+  "watts_peak": 238.3,
+  "final_feedback": "off",
+  "watts_final": 0.0
+}

@@ -1,0 +1,219 @@
+script:
+  unified_heating_status:
+    alias: Heating status
+    description: Explain household mode, room demand, electricity use and blocked requests.
+    mode: parallel
+    max: 4
+    sequence:
+    - action: unified_heating.status
+      response_variable: report
+    - stop: Heating status
+      response_variable: report
+  unified_heating_pause:
+    alias: Pause unified heating
+    description: Pause Home Assistant heating coordination and release owned requests.
+    mode: parallel
+    max: 4
+    sequence:
+    - action: unified_heating.pause
+      response_variable: report
+    - stop: Heating request processed
+      response_variable: report
+  unified_heating_resume:
+    alias: Resume unified heating
+    description: Resume coordination within the current commissioning limits.
+    mode: parallel
+    max: 4
+    sequence:
+    - action: unified_heating.resume
+      response_variable: report
+    - stop: Heating request processed
+      response_variable: report
+  unified_heating_start_preheat:
+    alias: Start home preheat
+    description: Temporarily lift the away cap. Defaults to 60 minutes. Does not bypass equipment protection.
+    mode: parallel
+    max: 4
+    fields:
+      minutes:
+        name: Minutes
+        description: Optional duration. Leave empty for the configured default.
+        required: false
+        selector:
+          number:
+            min: 1
+            max: 1440
+            mode: box
+            unit_of_measurement: min
+    sequence:
+    - action: unified_heating.start_preheat
+      data: '{{ {} | combine(({''minutes'': minutes | int} if minutes is defined and minutes is not none else {})) }}'
+      response_variable: report
+    - stop: Heating request processed
+      response_variable: report
+  unified_heating_cancel_preheat:
+    alias: Cancel home preheat
+    description: Cancel the current preheat and re-evaluate the away cap.
+    mode: parallel
+    max: 4
+    sequence:
+    - action: unified_heating.cancel_preheat
+      response_variable: report
+    - stop: Heating request processed
+      response_variable: report
+  unified_heating_start_boost:
+    alias: Start electric heating boost
+    description: Request a timed electric boost, even at a higher tariff. The Kitchen boost raises its electric heating target by up to 3 °C. Central heating blocks towel boosts.
+    mode: parallel
+    max: 4
+    fields:
+      room:
+        name: Room
+        description: Choose the room to control.
+        required: true
+        selector:
+          select:
+            options:
+            - value: kitchen
+              label: Kitchen
+            - value: front_ensuite
+              label: Front Ensuite
+            - value: rear_ensuite
+              label: Rear Ensuite
+            - value: utility
+              label: Utility
+      minutes:
+        name: Minutes
+        description: Optional duration. Leave empty for the configured default.
+        required: false
+        selector:
+          number:
+            min: 1
+            max: 30
+            mode: box
+            unit_of_measurement: min
+    sequence:
+    - action: unified_heating.start_boost
+      data: '{{ {''room'': room} | combine(({''minutes'': minutes | int} if minutes is defined and minutes is not none else {})) }}'
+      response_variable: report
+    - stop: Heating request processed
+      response_variable: report
+  unified_heating_cancel_boost:
+    alias: Cancel electric heating boost
+    description: Cancel the electric boost in a named room.
+    mode: parallel
+    max: 4
+    fields:
+      room:
+        name: Room
+        description: Choose the room to control.
+        required: true
+        selector:
+          select:
+            options:
+            - value: kitchen
+              label: Kitchen
+            - value: front_ensuite
+              label: Front Ensuite
+            - value: rear_ensuite
+              label: Rear Ensuite
+            - value: utility
+              label: Utility
+    sequence:
+    - action: unified_heating.cancel_boost
+      data: '{{ {''room'': room} }}'
+      response_variable: report
+    - stop: Heating request processed
+      response_variable: report
+  unified_heating_request_drying:
+    alias: Request towel drying
+    description: Queue towel drying on a named rail for eligible cheap electricity. Central heating clears the request.
+    mode: parallel
+    max: 4
+    fields:
+      room:
+        name: Room
+        description: Choose the room to control.
+        required: true
+        selector:
+          select:
+            options:
+            - value: front_ensuite
+              label: Front Ensuite
+            - value: rear_ensuite
+              label: Rear Ensuite
+            - value: utility
+              label: Utility
+      minutes:
+        name: Minutes
+        description: Optional duration. Leave empty for the configured default.
+        required: false
+        selector:
+          number:
+            min: 1
+            max: 1440
+            mode: box
+            unit_of_measurement: min
+    sequence:
+    - action: unified_heating.request_drying
+      data: '{{ {''room'': room} | combine(({''minutes'': minutes | int} if minutes is defined and minutes is not none else {})) }}'
+      response_variable: report
+    - stop: Heating request processed
+      response_variable: report
+  unified_heating_cancel_drying:
+    alias: Cancel towel drying
+    description: Clear a named rail's drying job.
+    mode: parallel
+    max: 4
+    fields:
+      room:
+        name: Room
+        description: Choose the room to control.
+        required: true
+        selector:
+          select:
+            options:
+            - value: front_ensuite
+              label: Front Ensuite
+            - value: rear_ensuite
+              label: Rear Ensuite
+            - value: utility
+              label: Utility
+    sequence:
+    - action: unified_heating.cancel_drying
+      data: '{{ {''room'': room} }}'
+      response_variable: report
+    - stop: Heating request processed
+      response_variable: report
+  unified_heating_front_override:
+    alias: Override Front Room setback
+    description: Temporarily allow a small solo Front Room heat request.
+    mode: parallel
+    max: 4
+    fields:
+      minutes:
+        name: Minutes
+        description: Optional duration. Leave empty for the configured default.
+        required: false
+        selector:
+          number:
+            min: 1
+            max: 1440
+            mode: box
+            unit_of_measurement: min
+    sequence:
+    - action: unified_heating.front_override
+      data: '{{ {} | combine(({''minutes'': minutes | int} if minutes is defined and minutes is not none else {})) }}'
+      response_variable: report
+    - stop: Heating request processed
+      response_variable: report
+  unified_heating_cancel_front_override:
+    alias: Cancel Front Room override
+    description: Release the timed Front Room setback override.
+    mode: parallel
+    max: 4
+    sequence:
+    - action: unified_heating.cancel_front_override
+      response_variable: report
+    - stop: Heating request processed
+      response_variable: report

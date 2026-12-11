@@ -1,0 +1,107 @@
+status:
+  name: Read current heating decisions
+  description: Read current heating decisions.
+pause:
+  name: Pause heating control
+  description: Pause heating control.
+resume:
+  name: Resume commissioned heating controls
+  description: Resume commissioned heating controls.
+start_preheat:
+  name: Lift the away cap temporarily
+  description: Lift the away cap temporarily.
+  fields:
+    minutes:
+      selector:
+        number:
+          min: 1
+          max: 1440
+cancel_preheat:
+  name: End manual preheat
+  description: End manual preheat.
+front_override:
+  name: Override the Front Room solo threshold temporarily
+  description: Override the Front Room solo threshold temporarily.
+  fields:
+    minutes:
+      selector:
+        number:
+          min: 1
+          max: 1440
+cancel_front_override:
+  name: End the Front Room override
+  description: End the Front Room override.
+start_boost:
+  name: Start a bounded electric boost
+  description: Start a bounded electric boost.
+  fields:
+    room:
+      required: true
+      selector:
+        text:
+    minutes:
+      selector:
+        number:
+          min: 1
+          max: 30
+cancel_boost:
+  name: Cancel an electric boost
+  description: Cancel an electric boost.
+  fields:
+    room:
+      required: true
+      selector:
+        text:
+request_drying:
+  name: Request towel drying
+  description: Request towel drying.
+  fields:
+    room:
+      required: true
+      selector:
+        text:
+    minutes:
+      selector:
+        number:
+          min: 1
+          max: 1440
+cancel_drying:
+  name: Clear a drying job
+  description: Clear a drying job.
+  fields:
+    room:
+      required: true
+      selector:
+        text:
+commission_front:
+  name: Verify a bounded Front Room setback
+  description: Verify a bounded Front Room setback.
+commission_bosch_idle:
+  name: Verify an idle Bosch zone
+  description: Verify an idle Bosch zone.
+  fields:
+    room:
+      required: true
+      selector:
+        text:
+record_commissioning:
+  name: Record a verified equipment path
+  description: Record a verified equipment path.
+  fields:
+    path:
+      required: true
+      selector:
+        text:
+    verified:
+      required: true
+      selector:
+        boolean:
+
+commission_bosch_proxy:
+  name: Commission detached Bosch head
+  description: Supervised test using the spare head and a confirmed open water path.
+  fields:
+    open_rails_confirmed:
+      required: true
+      selector:
+        boolean:

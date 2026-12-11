@@ -1,0 +1,3 @@
+room,trial,target_c,duration_min,element_w,fan_w,evidence
+Kitchen,guarded dashboard boost,21,10,1059.3,20.5,direct Shelly readback during first phase
+Utility,paid service boost,,1,238.3,,metered peak before manual cancellation

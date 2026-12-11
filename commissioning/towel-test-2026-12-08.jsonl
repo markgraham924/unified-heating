@@ -1,0 +1,3 @@
+{"room": "front_ensuite", "time": "2026-12-08T12:15:30.745393+00:00", "renewal_after_s": 4.41, "local_off_after_renewal_s": 14.24, "watts_peak": null, "watts_final": null, "restart_observed": false}
+{"room": "rear_ensuite", "time": "2026-12-08T12:15:59.102589+00:00", "renewal_after_s": 6.09, "local_off_after_renewal_s": 14.09, "watts_peak": 615.9, "watts_final": 0.0, "restart_observed": false}
+{"room": "utility", "time": "2026-12-08T12:16:27.624675+00:00", "renewal_after_s": 6.88, "local_off_after_renewal_s": 15.86, "watts_peak": 312.8, "watts_final": 0.0, "restart_observed": false}

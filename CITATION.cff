@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: Cite the versioned report or software release when reusing this work.
+title: "Unified Heating: Control Design and Commissioning in an Occupied Home"
+type: software
+authors:
+  - name: Unified Heating project
+version: 1.0.0
+date-released: 2026-12-11
+repository-code: https://github.com/markgraham924/unified-heating
+url: https://github.com/markgraham924/unified-heating/releases/tag/v1.0.0
