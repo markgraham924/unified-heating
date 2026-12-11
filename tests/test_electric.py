@@ -108,11 +108,17 @@ class Relays(unittest.IsolatedAsyncioTestCase):
         ha=SimpleNamespace(states=SimpleNamespace(get=lambda k:SimpleNamespace(state=states[k]) if k in states else None))
         fields={MODE_KEY:"disabled",DURATION_KEY:5,TARGET_KEY:30,"fault_status":"none","open_window_detected":False}
         t=AsyncMock()
-        t.snapshot.side_effect=lambda:dict(fields)
+        def snapshot(*, expected=None):
+            if expected is not None:
+                self.assertEqual({k:fields[k] for k in expected},expected)
+            return dict(fields)
+        t.snapshot.side_effect=snapshot
         t.set.side_effect=lambda new:fields.update(new)
         v=SonoffValve(ha,True,transport=t)
-        await v.request(15,1);self.assertEqual(t.set.await_count,1)
-        await v.request(15,1);self.assertEqual(t.set.await_count,1)
+        await v.request(15,1)
+        self.assertEqual([args[0] for args, _ in t.set.await_args_list],
+                         [{DURATION_KEY:1,TARGET_KEY:15},{MODE_KEY:"timer"}])
+        await v.request(15,1);self.assertEqual(t.set.await_count,2)
         await v.release();self.assertEqual(fields[MODE_KEY],"disabled")
         await v.request(16,5);fields[TARGET_KEY]=17
         await v.release();self.assertEqual(fields[MODE_KEY],"timer")

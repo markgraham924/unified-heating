@@ -53,6 +53,7 @@ class Actuation:
                 r=view["rear_ensuite"]
                 if r["demand"] and r["target"] is not None and (proxy or self.reported_ch is True):
                     await self.valve.request(min(30,r["target"]),15 if "rear_ensuite" in proxy else 5)
+                    self.faults.pop("sonoff",None)
                 else:await self.valve.release()
             except Exception as exc:
                 self.faults["sonoff"]=str(exc)[:180]

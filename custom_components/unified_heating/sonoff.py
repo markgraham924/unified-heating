@@ -65,15 +65,16 @@ class SonoffValve:
                     return
                 if state[MODE_KEY] != "disabled":
                     raise ElectricFault("Valve temporary mode already in use")
-                request = {MODE_KEY:"timer", DURATION_KEY:minutes, TARGET_KEY:target}
+                parameters = {DURATION_KEY:minutes, TARGET_KEY:target}
+                changed = {key:value for key,value in parameters.items() if state[key]!=value}
+                if changed:
+                    await self.transport.set(changed)
+                    await self.transport.snapshot(expected={MODE_KEY:"disabled", **parameters})
                 self.owned = (target,minutes)
-                await self.transport.set(request)
-                for _ in range(3):
-                    check = await self.transport.snapshot()
-                    if all(check.get(k) == v for k,v in request.items()):
-                        return
-                    await asyncio.sleep(.4)
-                raise ElectricFault("Timed valve command not confirmed")
+                await self.transport.set({MODE_KEY:"timer"})
+                await self.transport.snapshot(expected={MODE_KEY:"timer", **parameters,
+                                                       "fault_status":"none", "open_window_detected":False})
+                return
             if self.own_match() and self.owned == (target,minutes):
                 return
             if self.value(MODE) != "disabled" or any(self.value(e) is None for e in (TARGET,DURATION)):
@@ -94,12 +95,7 @@ class SonoffValve:
                 if (check[MODE_KEY] == "timer" and
                     (check[TARGET_KEY],check[DURATION_KEY]) == self.owned):
                     await self.transport.set({MODE_KEY:"disabled"})
-                    for _ in range(3):
-                        if (await self.transport.snapshot())[MODE_KEY] == "disabled":
-                            break
-                        await asyncio.sleep(.4)
-                    else:
-                        raise ElectricFault("Timed valve release unconfirmed")
+                    await self.transport.snapshot(expected={MODE_KEY:"disabled"})
                 self.owned = None
                 return
             if self.own_match():
